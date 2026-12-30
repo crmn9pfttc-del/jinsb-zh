@@ -21,7 +21,7 @@ jobs:
 
       - name: 重新生成 Atria 和 MilkyWay 汇编（汉化编辑器界面）
         run: |
-          git clone --depth 1 https://github.com/theos/theos.git "$RUNNER_TEMP/theos"
+          git clone --depth  1 --recursive https://github.com/theos/theos.git "$RUNNER_TEMP/theos"
           export THEOS="$RUNNER_TEMP/theos"
           zsh tools/add_tweak.sh tweak_sources/Atria
           zsh tools/add_tweak.sh tweak_sources/MilkyWay
