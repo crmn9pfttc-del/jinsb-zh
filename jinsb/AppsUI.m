@@ -333,7 +333,7 @@ static UIImage *app_icon(NSString *bundleID) {
                 preferredStyle:UIAlertControllerStyleAlert];
             [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:^(UIAlertAction *x) { done(NO); }]];
             [alert addAction:[UIAlertAction actionWithTitle:@"移除" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
-                deb_remove(meta[@"package"]); typeof(me) strongMe = me; if (strongMe) { strongMe->_debs = deb_plugins(); [strongMe.tableView reloadData]; } done(YES); }]];
+                deb_remove(meta[@"package"]); __strong typeof(me) strongMe = me; if (strongMe) { strongMe->_debs = deb_plugins(); [strongMe.tableView reloadData]; } done(YES); }]];
             [me presentViewController:alert animated:YES completion:nil];
         }];
     return [UISwipeActionsConfiguration configurationWithActions:@[remove]];
