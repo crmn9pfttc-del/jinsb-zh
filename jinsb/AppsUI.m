@@ -248,7 +248,7 @@ static UIImage *app_icon(NSString *bundleID) {
 - (void)updateSearchResultsForSearchController:(UISearchController *)search {
     NSString *q = search.searchBar.text.lowercaseString;
     _shown = q.length ? [_apps filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *a, id b) {
-        return [a[@"name"].lowercaseString containsString:q] || [a[@"bundleID"].lowercaseString containsString:q]; }]] : _apps;
+        return [((NSString *)a[@"name"]).lowercaseString containsString:q] || [((NSString *)a[@"bundleID"]).lowercaseString containsString:q]; }]] : _apps;
     [self.tableView reloadData];
 }
 // 分区：0 当前目标，1 .deb 插件，2 已安装应用
@@ -333,7 +333,7 @@ static UIImage *app_icon(NSString *bundleID) {
                 preferredStyle:UIAlertControllerStyleAlert];
             [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:^(UIAlertAction *x) { done(NO); }]];
             [alert addAction:[UIAlertAction actionWithTitle:@"移除" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
-                deb_remove(meta[@"package"]); me->_debs = deb_plugins(); [me.tableView reloadData]; done(YES); }]];
+                deb_remove(meta[@"package"]); typeof(me) strongMe = me; if (strongMe) { strongMe->_debs = deb_plugins(); [strongMe.tableView reloadData]; } done(YES); }]];
             [me presentViewController:alert animated:YES completion:nil];
         }];
     return [UISwipeActionsConfiguration configurationWithActions:@[remove]];
