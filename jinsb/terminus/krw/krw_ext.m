@@ -8,6 +8,10 @@
 #import <mach/mach.h>
 #import <mach/mach_time.h>
 
+// iOS 27 kernel reports 0x68 words; older SDK headers define a smaller count.
+#undef HOST_VM_INFO64_COUNT
+#define HOST_VM_INFO64_COUNT 0x68
+
 @interface KRWContext (ExtBulk)
 - (void)releaseObservedLoadResult:(nullable KRWModelLoadResult *)result;
 @end
