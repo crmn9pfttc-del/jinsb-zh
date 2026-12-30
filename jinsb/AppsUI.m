@@ -20,6 +20,7 @@ static NSString *const kTargetProcess = @"jinsb.target.processName";
 static NSString *const kTargetName = @"jinsb.target.name";
 static NSString *const kDebEnabled = @"jinsb.deb.enabledByBundle";   // { bundleID: [package, ...] }
 static NSString *const kSpringBoardID = @"com.apple.springboard";
+static NSString *const kManualApps = @"jinsb.manualApps";
 
 NSString *apps_selected_bundle_id(void) { return [NSUserDefaults.standardUserDefaults stringForKey:kTargetBundle]; }
 NSString *apps_selected_process_name(void) { return [NSUserDefaults.standardUserDefaults stringForKey:kTargetProcess]; }
@@ -204,7 +205,12 @@ static id call0(id obj, NSString *sel) {
 static NSArray<NSDictionary *> *installed_apps(void) {
     Class ws = NSClassFromString(@"LSApplicationWorkspace");
     id workspace = call0(ws, @"defaultWorkspace");
-    NSArray *proxies = call0(workspace, @"allApplications");
+    NSArray *proxies = nil;
+    for (NSString *sel in @[@"allInstalledApplications", @"allApplications", @"installedApplications"]) {
+        proxies = call0(workspace, sel);
+        alog([NSString stringWithFormat:@"[APP] %@ 返回 %lu 个", sel, (unsigned long)proxies.count]);
+        if (proxies.count) break;
+    }
     NSMutableArray *apps = [NSMutableArray array];
     NSString *selfID = NSBundle.mainBundle.bundleIdentifier;
     for (id proxy in proxies ?: @[]) {
@@ -215,6 +221,12 @@ static NSArray<NSDictionary *> *installed_apps(void) {
         if (!exec.length) { NSURL *u = call0(proxy, @"bundleURL"); exec = u.lastPathComponent.stringByDeletingPathExtension; }
         NSString *type = call0(proxy, @"applicationType") ?: @"";
         [apps addObject:@{ @"name": name, @"bundleID": bid, @"process": exec ?: @"", @"type": type }];
+    }
+    for (NSDictionary *m in [NSUserDefaults.standardUserDefaults arrayForKey:kManualApps] ?: @[]) {
+        if (![m[@"bundleID"] length]) continue;
+        BOOL dup = NO;
+        for (NSDictionary *a in apps) if ([a[@"bundleID"] isEqualToString:m[@"bundleID"]]) { dup = YES; break; }
+        if (!dup) [apps addObject:@{ @"name": m[@"name"] ?: m[@"bundleID"], @"bundleID": m[@"bundleID"], @"process": m[@"process"] ?: @"", @"type": @"手动" }];
     }
     [apps sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
         return [a[@"name"] localizedCompare:b[@"name"]]; }];
@@ -236,6 +248,7 @@ static UIImage *app_icon(NSString *bundleID) {
     [super viewDidLoad]; self.title = @"应用";
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"导入 .deb" style:UIBarButtonItemStylePlain
                                                                              target:self action:@selector(importDeb)];
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"手动添加" style:UIBarButtonItemStylePlain target:self action:@selector(addManualApp)];
     UISearchController *search = [[UISearchController alloc] initWithSearchResultsController:nil];
     search.searchResultsUpdater = self; search.obscuresBackgroundDuringPresentation = NO;
     search.searchBar.placeholder = @"搜索应用名称或 Bundle ID";
@@ -244,7 +257,7 @@ static UIImage *app_icon(NSString *bundleID) {
     _apps = installed_apps(); _shown = _apps;
     if (!_apps.count) alog(@"[APP] LSApplicationWorkspace 没返回应用列表（私有 API 在此系统上可能不可用）");
 }
-- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; _debs = deb_plugins(); [self.tableView reloadData]; }
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; _apps = installed_apps(); _shown = _apps; _debs = deb_plugins(); [self.tableView reloadData]; }
 - (void)updateSearchResultsForSearchController:(UISearchController *)search {
     NSString *q = search.searchBar.text.lowercaseString;
     _shown = q.length ? [_apps filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *a, id b) {
@@ -264,7 +277,7 @@ static UIImage *app_icon(NSString *bundleID) {
         ? @"注入前先打开目标 App，让它在后台运行，再回到日志页点「注入」。注入过程中不要杀掉目标 App。"
         : @"当前注入桌面 SpringBoard，内置插件照常工作。在下面点选一个应用即可改为注入该应用。";
     if (s == 1) return @"开关控制插件对当前目标是否启用，可多个同时启用；左滑可移除插件。注意：.deb 的 dylib 执行是实验性的——它位于 jinsb 容器内，目标 App 沙盒大概率读不到，签名校验也可能拒绝，注入日志会写明失败原因。";
-    return _shown.count ? nil : @"没有拉取到应用列表（私有 API 在此系统上可能不可用）。";
+    return _shown.count ? nil : @"没有拉取到应用列表（私有 API 被系统拦了）。点左上角「手动添加」，填 Bundle ID 和进程名即可。";
 }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
@@ -338,6 +351,34 @@ static UIImage *app_icon(NSString *bundleID) {
         }];
     return [UISwipeActionsConfiguration configurationWithActions:@[remove]];
 }
+- (void)addManualApp {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"手动添加应用"
+        message:@"填目标 App 的 Bundle ID 和进程名（进程名一般是 App 英文名，不填则用 Bundle ID 最后一段猜）。"
+        preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"Bundle ID，如 com.tencent.xin"; tf.autocapitalizationType = UITextAutocapitalizationTypeNone; }];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"进程名，如 WeChat（可不填）"; tf.autocapitalizationType = UITextAutocapitalizationTypeNone; }];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"显示名称（可不填）"; }];
+    __weak typeof(self) me = self;
+    [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"添加" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        NSString *bid = [alert.textFields[0].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (!bid.length) return;
+        NSString *proc = [alert.textFields[1].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (!proc.length) proc = bid.lastPathComponent;
+        NSString *name = [alert.textFields[2].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (!name.length) name = proc;
+        NSMutableArray *list = [[NSUserDefaults.standardUserDefaults arrayForKey:kManualApps] mutableCopy] ?: [NSMutableArray array];
+        for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
+            if ([list[i][@"bundleID"] isEqualToString:bid]) [list removeObjectAtIndex:(NSUInteger)i];
+        [list addObject:@{ @"name": name, @"bundleID": bid, @"process": proc }];
+        [NSUserDefaults.standardUserDefaults setObject:list forKey:kManualApps];
+        __strong typeof(me) strongMe = me;
+        if (strongMe) { strongMe->_apps = installed_apps(); strongMe->_shown = strongMe->_apps; [strongMe.tableView reloadData]; }
+        alog([NSString stringWithFormat:@"[APP] 已手动添加 %@（%@，进程 %@），点它设为注入目标", name, bid, proc]);
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
 - (void)importDeb {
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
         initForOpeningContentTypes:@[UTTypeData] asCopy:YES];
