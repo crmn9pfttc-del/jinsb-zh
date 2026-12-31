@@ -91,13 +91,15 @@ static NSData *unxz(NSData *in) {
     stream.src_ptr = in.bytes; stream.src_size = in.length;
     NSMutableData *out = [NSMutableData dataWithLength:MAX(in.length * 4, 65536)];
     compression_status status;
+    NSUInteger total = 0;
     do {
-        if ((NSUInteger)stream.total_out >= out.length) out.length *= 2;
-        stream.dst_ptr = (uint8_t *)out.mutableBytes + stream.total_out;
-        stream.dst_size = out.length - (NSUInteger)stream.total_out;
+        if (total >= out.length) out.length *= 2;
+        stream.dst_ptr = (uint8_t *)out.mutableBytes + total;
+        stream.dst_size = out.length - total;
+        NSUInteger before = stream.dst_size;
         status = compression_stream_process(&stream, 0);
+        total += before - stream.dst_size;
     } while (status == COMPRESSION_STATUS_OK);
-    NSUInteger total = (NSUInteger)stream.total_out;
     compression_stream_destroy(&stream);
     if (status != COMPRESSION_STATUS_END) return nil;
     out.length = total;
