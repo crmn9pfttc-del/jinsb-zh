@@ -298,7 +298,7 @@ static UIImage *app_icon(NSString *bundleID) {
     return s == 0 ? 1 : s == 1 ? MAX((NSInteger)_debs.count, 1) : MAX((NSInteger)_shown.count, 1);
 }
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s {
-    return s == 0 ? @"注入目标" : s == 1 ? @".deb 插件" : @"已安装应用（点选设为目标）";
+    return s == 0 ? @"注入目标" : s == 1 ? @".deb 插件" : @"应用目录（点选设为目标，含常用应用）";
 }
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
     if (s == 0) return apps_selected_bundle_id()
