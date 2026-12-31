@@ -535,11 +535,11 @@ static int bootstrap_main(void) {
             CHECK(kp_ok(th), "thread list link 0x%llx", th);
             if (kr(th + LO, tw[nth], WIN)) return -1; const uint8_t *m = tw[nth] + (O->i_th_mutex - LO);
             if (g_target && ((th ^ (SBT + O->i_task_threads)) & 0xffffffffffull) == 0) break;
-            if (g_target && ++hops > 64) break;
+            if (g_target && ++hops > 16) break;
+            if (g_target) L(@"[INJ] walk attempt=%d hop=%d th=0x%llx flags=0x%08x", attempt, hops, th, *(uint32_t *)(m - 8));
             // active bits: 0x07 = active, ipc_active, started. A thread of an ordinary app may also carry 0x08 (fixed
             // scheduling parameters: its main thread) and 0x40 (parked while the app is suspended).
-            if (((*(uint32_t *)(m - 8) >> 24) & (g_target ? 0xB7 : 0xFF)) != 0x07) { stop = *(uint32_t *)(m - 8); if (!g_target) break;
-                th = *(uint64_t *)(tw[nth] + (O->i_th_tro - 0x10 - LO)); continue; }        // an app: workqueue threads are skipped
+            if (((*(uint32_t *)(m - 8) >> 24) & (g_target ? 0xB7 : 0xFF)) != 0x07) { stop = *(uint32_t *)(m - 8); break; }        // never skip: following a workqueue thread's link can read freed MTE memory and panic
             if (g_target) { uint64_t tr[8] = {0}, trp = *(uint64_t *)(tw[nth] + (O->i_th_tro - LO)); int mine = 0;      // the thread must belong to the target
                 if (!kp_ok(trp) || kr(trp, tr, 0x40)) return -1; for (int j = 1; j < 8; j++) if (((tr[j] ^ SBT) & 0xffffffffffull) == 0) mine = 1;
                 if (((tr[0] ^ th) & 0xffffffffffull) != 0 || !mine) { L(@"[INJ] thread 0x%llx is not one of the target's - walk ends", th); break; } }
