@@ -515,11 +515,13 @@ static int bootstrap_main(void) {
     SBT = fc_strip(q[1]); CHECK(kp_ok(SBT) && SBT > O->o_task_proc, "owner of SpringBoard's port space (0x%llx)", SBT); char nm[0x18] = {0}; kr(SBT - O->o_task_proc + O->i_proc_name, nm, 0x18); nm[15] = 0;
     CHECK(!strcmp(nm, "SpringBoard"), "receiver of the service is \"%s\"", nm);
     }
+    L(@"[INJ] marker: before thread-port proof, SBT=0x%llx", SBT);
     {   // the thread-port lookup, proven on the main thread before it is trusted (nothing is read through its result here)
         thread_act_array_t acts; mach_msg_type_number_t na = 0; CHECK(task_threads(mach_task_self(), &acts, &na) == KERN_SUCCESS && na, "task_threads");
         uint64_t viaport = thread_of_port(acts[0]);
         for (unsigned i = 0; i < na; i++) mach_port_deallocate(mach_task_self(), acts[i]); vm_deallocate(mach_task_self(), (vm_address_t)acts, na * sizeof(thread_act_t));
         CHECK(viaport && !((viaport ^ g_first) & 0x00ffffffffffffffull), "main thread: port object 0x%llx, queue 0x%llx", viaport, g_first); }
+    L(@"[INJ] marker: proof ok, before own_thread");
     g_O = own_thread(pthread_self(), &g_Octid); CHECK(g_O && g_Octid, "own kernel thread");
     if ([NSProcessInfo.processInfo.arguments containsObject:@"injoff"]) { L(@"[INJ] injoff: offsets (task - proc 0x%x) and the SpringBoard lookup are fine; stopping before any kernel store of the injection", O->o_task_proc); return -1; }
     // SpringBoard threads, oldest first: the main thread, then the regular threads created at launch. One window per
@@ -529,6 +531,7 @@ static int bootstrap_main(void) {
     // Soon after boot a workqueue thread can stand among the first threads for a while (2026-11-20 21:11 and 21:13:
     // "1 regular threads", "2 regular threads", 55 s and 75 s after SpringBoard came up). It goes away by itself:
     // the walk is repeated for up to half a minute before the bootstrap gives up.
+    L(@"[INJ] marker: own_thread ok, thread head=0x%llx", th);
     for (int attempt = 0; attempt < (g_target ? 3 : 16); attempt++) {
         uint32_t stop = 0; int hops = 0; nth = 0; th = k64(SBT + O->i_task_threads);
         while (th && th != SBT + O->i_task_threads && nth < 8) {
