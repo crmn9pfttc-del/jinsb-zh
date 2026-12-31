@@ -10,6 +10,7 @@
 #import <objc/message.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <zlib.h>
+#include <compression.h>
 #include <string.h>
 
 extern void app_log(const char *line);            // ViewController.m
@@ -84,6 +85,24 @@ static NSData *gunzip(NSData *in) {
     out.length = zs.total_out; inflateEnd(&zs);
     return (rc == Z_STREAM_END || rc == Z_OK) ? out : nil;
 }
+static NSData *unxz(NSData *in) {
+    compression_stream stream; memset(&stream, 0, sizeof stream);
+    if (compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_LZMA) != COMPRESSION_STATUS_OK) return nil;
+    stream.src_ptr = in.bytes; stream.src_size = in.length;
+    NSMutableData *out = [NSMutableData dataWithLength:MAX(in.length * 4, 65536)];
+    compression_status status;
+    do {
+        if ((NSUInteger)stream.total_out >= out.length) out.length *= 2;
+        stream.dst_ptr = (uint8_t *)out.mutableBytes + stream.total_out;
+        stream.dst_size = out.length - (NSUInteger)stream.total_out;
+        status = compression_stream_process(&stream, 0);
+    } while (status == COMPRESSION_STATUS_OK);
+    NSUInteger total = (NSUInteger)stream.total_out;
+    compression_stream_destroy(&stream);
+    if (status != COMPRESSION_STATUS_END) return nil;
+    out.length = total;
+    return out;
+}
 // tar：返回 { 路径: NSData }，只收普通文件；支持 ustar prefix 与 GNU 长名（'L' 条目）。
 static NSDictionary<NSString *, NSData *> *untar(NSData *tar) {
     NSMutableDictionary *files = [NSMutableDictionary dictionary];
@@ -116,7 +135,9 @@ static NSDictionary *deb_tar_member(NSDictionary<NSString *, NSData *> *ar, NSSt
         if ([ext isEqualToString:@".tar"]) return untar(raw);
         if ([ext isEqualToString:@".tar.gz"]) { NSData *d = gunzip(raw);
             if (!d) { *err = @"gzip 解压失败，文件可能已损坏"; return nil; } return untar(d); }
-        *err = [NSString stringWithFormat:@"不支持的 .deb 压缩格式 %@（只支持未压缩和 gzip，xz/bz2/zst 请先在电脑上转成 gzip）", ext];
+        if ([ext isEqualToString:@".tar.xz"]) { NSData *d = unxz(raw);
+            if (!d) { *err = @"xz 解压失败，文件可能已损坏"; return nil; } return untar(d); }
+        *err = [NSString stringWithFormat:@"不支持的 .deb 压缩格式 %@（支持未压缩、gzip、xz；bz2/zst 请先转成 gzip）", ext];
         return nil;
     }
     *err = [NSString stringWithFormat:@"这个 .deb 里没有 %@，不是有效的插件包", base];
