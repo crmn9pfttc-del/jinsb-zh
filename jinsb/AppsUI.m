@@ -231,7 +231,6 @@ static NSArray<NSDictionary *> *installed_apps(void) {
     NSArray *proxies = nil;
     for (NSString *sel in @[@"allInstalledApplications", @"allApplications", @"installedApplications"]) {
         proxies = call0(workspace, sel);
-        alog([NSString stringWithFormat:@"[APP] %@ 返回 %lu 个", sel, (unsigned long)proxies.count]);
         if (proxies.count) break;
     }
     NSMutableArray *apps = [NSMutableArray array];

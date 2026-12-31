@@ -42,6 +42,7 @@ NSString *app_log_text(void) { if (!gLog) return @""; @synchronized (gLog) { ret
     self.navigationItem.rightBarButtonItems = @[
         [[UIBarButtonItem alloc] initWithTitle:@"注入" style:UIBarButtonItemStyleDone target:self action:@selector(inject)],
         [[UIBarButtonItem alloc] initWithTitle:@"重启桌面" style:UIBarButtonItemStylePlain target:self action:@selector(respring)] ];
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"分享日志" style:UIBarButtonItemStylePlain target:self action:@selector(shareLog)];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:AppLogDidChange object:nil];
     UIApplication.sharedApplication.idleTimerDisabled = YES;
     // A suspended app cannot answer hooks and SpringBoard's main thread would hang in the next hooked call: without a
@@ -63,6 +64,14 @@ NSString *app_log_text(void) { if (!gLog) return @""; @synchronized (gLog) { ret
     if ([args containsObject:@"ktest"]) dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ kernel_selftest(); app_log("=== done ==="); });
     if ([args containsObject:@"respring"]) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self respring]; });
 }
+- (void)shareLog {
+    NSString *path = [Docs() stringByAppendingPathComponent:@"jinsb_log.txt"];
+    if (![NSFileManager.defaultManager fileExistsAtPath:path]) [app_log_text() writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    UIActivityViewController *vc = [[UIActivityViewController alloc] initWithActivityItems:@[[NSURL fileURLWithPath:path]] applicationActivities:nil];
+    vc.popoverPresentationController.barButtonItem = self.navigationItem.leftBarButtonItem;
+    [self presentViewController:vc animated:YES completion:nil];
+}
+
 - (void)refresh { NSString *t = app_log_text(); if (t.length > 60000) t = [t substringFromIndex:t.length - 60000]; _tv.text = t; [_tv scrollRangeToVisible:NSMakeRange(_tv.text.length, 0)]; }
 - (void)respring { respring_present(self); }
 - (void)inject {
