@@ -3,6 +3,8 @@
 #import <mach/mach_host.h>
 #import <string.h>
 #import <unistd.h>
+#undef HOST_VM_INFO64_COUNT
+#define HOST_VM_INFO64_COUNT 0x68
 
 static const NSUInteger kHostVMInfo64PrimeCalls = 16;
 
@@ -24,7 +26,7 @@ static NSData *HostVMInfo64Copy(NSUInteger calls,
                                 kern_return_t *lastReturn,
                                 mach_msg_type_number_t *lastCount) {
     if (calls == 0) calls = 1;
-    vm_statistics64_data_t stats = {0};
+    uint32_t stats[HOST_VM_INFO64_COUNT] = {0};
     kern_return_t result = KERN_FAILURE;
     mach_msg_type_number_t count = 0;
     for (NSUInteger index = 0; index < calls; ++index) {

@@ -7,6 +7,8 @@
 #import <sys/sysctl.h>
 #import <mach/mach.h>
 #import <mach/mach_time.h>
+#undef HOST_VM_INFO64_COUNT
+#define HOST_VM_INFO64_COUNT 0x68
 
 @interface KRWContext (ExtBulk)
 - (NSURL *)kernelcacheCacheURLForMachine:(NSString *)machine build:(NSString *)build;

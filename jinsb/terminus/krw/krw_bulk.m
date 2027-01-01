@@ -6,6 +6,8 @@
 #import <mach/mach_time.h>
 #import <string.h>
 #import <unistd.h>
+#undef HOST_VM_INFO64_COUNT
+#define HOST_VM_INFO64_COUNT 0x68
 
 static NSString *const KRWBulkErrorDomain = @"com.0xjohnny.krw";
 static const uint64_t kBulkPageSize = 0x4000ULL;
