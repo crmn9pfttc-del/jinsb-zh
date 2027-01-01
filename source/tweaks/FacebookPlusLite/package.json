@@ -1,0 +1,17 @@
+{
+  "id": "com.34306.fbpluslite",
+  "name": "Facebook Plus Lite",
+  "version": "1.1",
+  "author": "34306，基于 S. SHAJON 的 Facebook Plus（GPL-3.0）",
+  "section": "应用",
+  "app": "com.facebook.Facebook",
+  "description": "应用插件示例：匿名看快拍、快拍结束不自动跳到下一个、信息流/Reels/快拍/视频无广告、无购物和 Messenger 卡片、隐藏不用的标签页。",
+  "prefs": [
+    { "key": "anonymous", "title": "匿名看快拍", "kind": "switch", "default": true },
+    { "key": "stay", "title": "快拍结束时停留", "kind": "switch", "default": true },
+    { "key": "noads", "title": "帖子、Reels、快拍和视频无广告", "kind": "switch", "default": true },
+    { "key": "nocards", "title": "帖子和 Reels 无购物与 Messenger 卡片", "kind": "switch", "default": true },
+    { "key": "hidden", "title": "要隐藏的标签页（名称，逗号分隔）", "kind": "text", "default": "" },
+    { "key": "n1", "title": "例如：Reels, Groups。名称为图标下方的文字，语言与 App 相同。", "kind": "note" }
+  ]
+}

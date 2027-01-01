@@ -1,0 +1,13 @@
+{
+  "id": "com.34306.youtubelite",
+  "name": "YouTube Lite",
+  "version": "1.0",
+  "author": "34306，基于 PoomSmart 的 YouTube-X 和 Tonwalter888 的 YouMod",
+  "section": "应用",
+  "app": "com.google.ios.youtube",
+  "description": "视频前和视频内无广告，信息流和搜索中也无广告，可后台播放。",
+  "prefs": [
+    { "key": "noads", "title": "无广告", "kind": "switch", "default": true },
+    { "key": "background", "title": "后台播放", "kind": "switch", "default": true }
+  ]
+}

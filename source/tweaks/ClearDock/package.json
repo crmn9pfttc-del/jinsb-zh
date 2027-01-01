@@ -1,0 +1,22 @@
+{
+  "id": "com.34306.cleardock",
+  "name": "ClearDock",
+  "version": "1.0",
+  "author": "34306",
+  "section": "程序坞",
+  "description": "移除悬浮程序坞（iPhone Duo、iPad）后面的玻璃效果，让图标直接立在壁纸上。",
+  "prefs": [
+    {
+      "key": "background",
+      "title": "隐藏背景",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shadow",
+      "title": "隐藏阴影",
+      "kind": "switch",
+      "default": true
+    }
+  ]
+}
