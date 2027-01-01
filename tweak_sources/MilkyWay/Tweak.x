@@ -144,7 +144,7 @@ static void mw_startFollowingDisplay(void) {
 }
 
 // Helper: create a windowed view from a bundle ID
-static void mw_createWindowForApp(NSString *bundleID, NSString *sceneID) {
+void mw_createWindowForApp(NSString *bundleID, NSString *sceneID) {
     if (!bundleID) return;
     MW_LOG(@"Creating window for %@ (scene: %@)", bundleID, sceneID);
 
