@@ -50,10 +50,31 @@
 
 自建软件源：见 `source_template/`。
 
+## 让插件持续运行
+
+来自源的插件是脚本。启动后它们驻留在 SpringBoard 本身，或对应的 App 中，不再需要 jinsb：关闭 jinsb 后仍继续运行，直到注销、重新启动或该 App 结束。下次注入会找到它们并继续。「关闭 jinsb 后继续运行」（日志标签页的齿轮，默认开启）可关掉这一点；对此无效的脚本则像其他插件一样在 jinsb 中运行。
+
+jinsb 自带的插件中，2nd、NetHUD（顶部那行）、ClipLog、RealActionButton 和 Themes 也是如此。Cylinder 的效果也会保留到注销为止。其余插件在 jinsb 内运行：没有额外设置时，关闭 jinsb 就会停止。所有插件都不会在注销后保留。还有三个开关用于此，默认都关闭：
+
+| 开关 | 功能 |
+|---|---|
+| 让插件持续运行 | 在 App 切换器中划掉 jinsb 只是移除它的卡片：它仍在后台运行。若 jinsb 还是结束了，以及注销之后，它会在后台回来并再次注入 |
+| iPhone 重新启动后也如此 | 重新启动后同样如此，iPhone 解锁后执行 |
+| 有插件的 App 不能被划掉 | 在「应用」标签页中选过的 App 会保留其插件，直到它因其他原因结束 |
+
+- 需要为 jinsb 开启「后台 App 刷新」（设置 > 通用）；低电量模式可能会关掉它。
+- jinsb 结束后回来约需十几秒，注销后约需半分钟，最坏几分钟。在 jinsb 中运行的插件在此期间关闭；其余插件只在注销后关闭。
+- 每次启动都是一次完整注入，风险与点「注入」相同。启动中或启动后一分钟内崩溃、没有一小时安静间隔的四次此类启动之后、以及一小时内第二次重新启动 iPhone 之后，jinsb 会等你手动处理。
+- 在 jinsb 中注销是关掉插件的方法：它们会保持关闭，直到下次注入。
+- App 被关闭后，其插件不会重新启动。请在「应用」标签页中操作。
+
+工作原理见 `jinsb/resident.js`、`jinsb/Resident.m` 和 `jinsb/KeepRunning.m` 顶部。
+
 ## 编译
 
     TEAM=<team id> BID=<bundle id> ./build.sh
-    tools/make_fat.sh build/Build/Products/Debug-iphoneos/jinsb.app out     # 一个适用于所有设备的 App
+    tools/make_stay.py                                                      # before a build in Xcode: jinsb/stay.json (build.sh does it)
+    tools/make_fat.sh build/Build/Products/Debug-iphoneos/jinsb.app out     # one app for every device
 
 注：CI 构建的是未签名 IPA，安装前需自行签名（并保留 arm64e）。
 

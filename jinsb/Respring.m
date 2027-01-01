@@ -5,6 +5,7 @@
 // adapted from Nouvborne/Ketamine (GPL-3.0). Original WebKit technique: neonmodder123; Swift implementation: skadz108;
 // NeoSpring project: https://github.com/rooootdev/neospring. The page itself is respring.html (unchanged).
 #import <UIKit/UIKit.h>
+#import "Prefs.h"
 #import <WebKit/WebKit.h>
 #import <QuartzCore/QuartzCore.h>
 #import "Prefs.h"        // T(): the English text is the key, zh-Hans.lproj/Localizable.strings holds the translation
